@@ -70,22 +70,21 @@
       border: 1px solid #45475a;
       background: #181825;
       color: var(--text);
-      width: 120px;
+      width: 130px;
       text-align: center;
-      font-size: 1rem;
+      font-size: 0.95rem;
       margin-bottom: 8px;
     }
 
     .btn-danger { background: var(--red); color: #11111b; }
     .btn-danger:hover { background: #eba0ac; }
 
-    /* Visual Grid */
     .city-grid {
       background: #181825;
       border-radius: 8px;
       padding: 10px;
-      min-height: 80px;
-      max-height: 150px;
+      min-height: 100px;
+      max-height: 180px;
       overflow-y: auto;
       display: flex;
       flex-wrap: wrap;
@@ -98,7 +97,6 @@
 
     .grid-icon { font-size: 1.2rem; user-select: none; }
 
-    /* History List */
     .history-list {
       text-align: left;
       font-size: 0.85rem;
@@ -122,11 +120,11 @@
 </head>
 <body>
 
-  <h1 id="city-header">🌆 Discord XP City Builder</h1>
-  <p class="city-title">Current City: <span id="city-name-display">Unnamed Metropolis</span></p>
+  <h1>🌆 Discord XP City Builder</h1>
+  <p class="city-title">Current City: <span id="city-name-display">New Haven</span></p>
   
   <div class="container">
-    <!-- XP Delta & Money -->
+    <!-- Economy -->
     <div class="card">
       <div>
         <h2>💵 Economy</h2>
@@ -140,7 +138,7 @@
       </div>
     </div>
 
-    <!-- City Stats & Taxes -->
+    <!-- Stats & Taxes -->
     <div class="card">
       <div>
         <h2>🏙️ City Stats</h2>
@@ -148,28 +146,41 @@
         <p>XP-to-Money Ratio: <b id="ratio-display">1.0x</b></p>
         <p>Building Discount: <b id="discount-display">0%</b></p>
         <hr>
-        <h3>🏛️ Taxes</h3>
+        <h3>🏛️ Daily Taxes</h3>
         <p>Daily Tax Yield: <b id="tax-display">$0</b></p>
         <button id="claim-tax-btn" onclick="claimTaxes()">Claim Daily Taxes</button>
+        <p style="font-size: 0.8rem; color: var(--subtext); margin-top: 5px;" id="tax-timer">Ready to claim!</p>
       </div>
     </div>
 
     <!-- Buildings -->
-    <div class="card">
+    <div class="card" style="width: 300px;">
       <div>
         <h2>🏗️ Build</h2>
+        
         <p>🏠 <strong>House</strong> (Cost: $<span id="house-cost">10</span>)</p>
         <p>+0.1x Ratio | Pop +4 | Owned: <span id="house-count">0</span></p>
         <button id="buy-house" onclick="buyBuilding('house')">Build House</button>
         <hr>
+
+        <p>🏘️ <strong>Duplex</strong> (Cost: $<span id="duplex-cost">40</span>)</p>
+        <p>+0.2x Ratio | Pop +10 | Owned: <span id="duplex-count">0</span></p>
+        <button id="buy-duplex" onclick="buyBuilding('duplex')">Build Duplex</button>
+        <hr>
+
         <p>🏢 <strong>Apartment</strong> (Cost: $<span id="apt-cost">100</span>)</p>
         <p>+0.5x Ratio | Pop +30 | Owned: <span id="apt-count">0</span></p>
         <button id="buy-apt" onclick="buyBuilding('apt')">Build Apartment</button>
+        <hr>
+
+        <p>🏨 <strong>Hotel</strong> (Cost: $<span id="hotel-cost">300</span>)</p>
+        <p>+1.5x Ratio | Pop +80 | Owned: <span id="hotel-count">0</span></p>
+        <button id="buy-hotel" onclick="buyBuilding('hotel')">Build Hotel</button>
       </div>
     </div>
 
-    <!-- Visual Layout Grid -->
-    <div class="card" style="width: 320px;">
+    <!-- Map Grid -->
+    <div class="card" style="width: 300px;">
       <div>
         <h2>🗺️ City Map</h2>
         <div id="city-grid" class="city-grid">
@@ -178,15 +189,24 @@
       </div>
     </div>
 
-    <!-- Rebirth / City Experience -->
+    <!-- Founding & History -->
     <div class="card" style="width: 320px;">
       <div>
-        <h2>🌌 Founding & History</h2>
+        <h2>🌌 Management</h2>
+        
+        <h3>✏️ Rename City</h3>
+        <input type="text" id="rename-city-input" placeholder="City Name">
+        <button onclick="renameCurrentCity()">Rename</button>
+        
+        <hr>
+        
         <p>City Experience (CXP): <b id="cxp-display">0</b></p>
-        <input type="text" id="city-name-input" placeholder="New City Name">
+        <input type="text" id="city-name-input" placeholder="Next City Name">
         <br>
         <button onclick="foundNewCity()">Found New City (+CXP)</button>
+        
         <hr>
+        
         <h3>📜 Retired Cities</h3>
         <div id="history-list" class="history-list">
           <span style="color: var(--subtext);">No previous cities.</span>
@@ -201,7 +221,9 @@
   <script>
     const baseBuildingStats = {
       house: { count: 0, baseCost: 10, ratioBoost: 0.1, pop: 4, icon: '🏠' },
-      apt: { count: 0, baseCost: 100, ratioBoost: 0.5, pop: 30, icon: '🏢' }
+      duplex: { count: 0, baseCost: 40, ratioBoost: 0.2, pop: 10, icon: '🏘️' },
+      apt: { count: 0, baseCost: 100, ratioBoost: 0.5, pop: 30, icon: '🏢' },
+      hotel: { count: 0, baseCost: 300, ratioBoost: 1.5, pop: 80, icon: '🏨' }
     };
 
     const defaultState = {
@@ -209,24 +231,28 @@
       money: 0,
       lastTotalXP: 0,
       cxp: 0,
-      lastTaxClaim: Date.now(),
+      lastTaxClaim: 0,
       buildings: JSON.parse(JSON.stringify(baseBuildingStats)),
       history: []
     };
 
-    let gameState = JSON.parse(localStorage.getItem('discord_xp_city_v2')) || defaultState;
+    let gameState = JSON.parse(localStorage.getItem('discord_xp_city_v3')) || defaultState;
 
     function saveGame() {
-      localStorage.setItem('discord_xp_city_v2', JSON.stringify(gameState));
+      localStorage.setItem('discord_xp_city_v3', JSON.stringify(gameState));
     }
 
+    // Heavy Nerf to Discount: Max 25% capped via logarithmic curve
     function getDiscountMultiplier() {
-      return 1 / (1 + (gameState.cxp * 0.05));
+      const discountRatio = gameState.cxp / (gameState.cxp + 500);
+      const maxDiscount = 0.25;
+      return 1 - (discountRatio * maxDiscount);
     }
 
+    // Flattened cost scaling: 1.08 exponent instead of 1.15
     function getBuildingCost(type) {
       const b = gameState.buildings[type];
-      const scaledCost = b.baseCost * Math.pow(1.15, b.count);
+      const scaledCost = b.baseCost * Math.pow(1.08, b.count);
       return Math.ceil(scaledCost * getDiscountMultiplier());
     }
 
@@ -246,8 +272,9 @@
       return pop;
     }
 
+    // Heavily nerfed tax yield formula
     function calculateTaxes() {
-      return Math.floor(getTotalPopulation() * getTotalRatio() * 10);
+      return Math.floor(getTotalPopulation() * getTotalRatio() * 0.25);
     }
 
     function updateTotalXP() {
@@ -255,7 +282,7 @@
       const currentTotalXP = parseInt(input.value);
 
       if (isNaN(currentTotalXP) || currentTotalXP < gameState.lastTotalXP) {
-        alert("Please enter a valid total XP amount greater than or equal to your previous total!");
+        alert("Enter a total XP amount greater than or equal to your previous total!");
         return;
       }
 
@@ -281,11 +308,26 @@
     }
 
     function claimTaxes() {
-      const taxAmount = calculateTaxes();
-      gameState.money += taxAmount;
-      gameState.lastTaxClaim = Date.now();
-      updateUI();
-      saveGame();
+      const now = Date.now();
+      const cooldown = 24 * 60 * 60 * 1000;
+
+      if (now - gameState.lastTaxClaim >= cooldown) {
+        gameState.money += calculateTaxes();
+        gameState.lastTaxClaim = now;
+        updateUI();
+        saveGame();
+      }
+    }
+
+    function renameCurrentCity() {
+      const input = document.getElementById('rename-city-input');
+      const newName = input.value.trim();
+      if (newName) {
+        gameState.cityName = newName;
+        input.value = '';
+        updateUI();
+        saveGame();
+      }
     }
 
     function foundNewCity() {
@@ -298,7 +340,7 @@
         return;
       }
 
-      const gainedCXP = Math.floor(popEarned / 2);
+      const gainedCXP = Math.floor(popEarned / 5);
 
       gameState.history.push({
         name: gameState.cityName,
@@ -318,7 +360,7 @@
 
     function resetAll() {
       if (confirm("Reset ALL progress, including City Experience and history?")) {
-        localStorage.removeItem('discord_xp_city_v2');
+        localStorage.removeItem('discord_xp_city_v3');
         gameState = JSON.parse(JSON.stringify(defaultState));
         updateUI();
       }
@@ -331,28 +373,45 @@
       
       const pop = getTotalPopulation();
       const ratio = getTotalRatio();
-      const discount = ((1 - getDiscountMultiplier()) * 100).toFixed(1);
+      const discountPercent = ((1 - getDiscountMultiplier()) * 100).toFixed(1);
 
       document.getElementById('pop-display').innerText = pop.toLocaleString();
       document.getElementById('ratio-display').innerText = ratio + 'x';
-      document.getElementById('discount-display').innerText = discount + '%';
+      document.getElementById('discount-display').innerText = discountPercent + '%';
       document.getElementById('cxp-display').innerText = gameState.cxp;
 
-      // Building Costs & Buttons
-      const houseCost = getBuildingCost('house');
-      document.getElementById('house-cost').innerText = houseCost.toLocaleString();
-      document.getElementById('house-count').innerText = gameState.buildings.house.count;
-      document.getElementById('buy-house').disabled = gameState.money < houseCost;
+      // Building Controls Loop
+      const bKeys = ['house', 'duplex', 'apt', 'hotel'];
+      bKeys.forEach(key => {
+        const cost = getBuildingCost(key);
+        document.getElementById(`${key}-cost`).innerText = cost.toLocaleString();
+        document.getElementById(`${key}-count`).innerText = gameState.buildings[key].count;
+        document.getElementById(`buy-${key}`).disabled = gameState.money < cost;
+      });
 
-      const aptCost = getBuildingCost('apt');
-      document.getElementById('apt-cost').innerText = aptCost.toLocaleString();
-      document.getElementById('apt-count').innerText = gameState.buildings.apt.count;
-      document.getElementById('buy-apt').disabled = gameState.money < aptCost;
+      // Tax Cooldown Check
+      const now = Date.now();
+      const cooldown = 24 * 60 * 60 * 1000;
+      const timePassed = now - gameState.lastTaxClaim;
+      const claimBtn = document.getElementById('claim-tax-btn');
+      const timerText = document.getElementById('tax-timer');
 
-      // Taxes
       document.getElementById('tax-display').innerText = '$' + calculateTaxes().toLocaleString();
 
-      // Render Visual Map Grid
+      if (timePassed >= cooldown) {
+        claimBtn.disabled = false;
+        timerText.innerText = "Ready to claim!";
+        timerText.style.color = "var(--green)";
+      } else {
+        claimBtn.disabled = true;
+        const remainingMs = cooldown - timePassed;
+        const hours = Math.floor(remainingMs / (1000 * 60 * 60));
+        const minutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+        timerText.innerText = `Next claim in: ${hours}h ${minutes}m`;
+        timerText.style.color = "var(--subtext)";
+      }
+
+      // Visual Map Grid
       const gridContainer = document.getElementById('city-grid');
       gridContainer.innerHTML = '';
       let hasBuildings = false;
@@ -372,7 +431,7 @@
         gridContainer.innerHTML = '<span style="color: var(--subtext); font-size: 0.85rem;">No buildings yet...</span>';
       }
 
-      // History
+      // History List
       const historyContainer = document.getElementById('history-list');
       if (gameState.history.length === 0) {
         historyContainer.innerHTML = '<span style="color: var(--subtext);">No previous cities.</span>';
@@ -386,6 +445,8 @@
       }
     }
 
+    // Refresh UI every 30 seconds to update tax timer live
+    setInterval(updateUI, 30000);
     updateUI();
   </script>
 </body>
