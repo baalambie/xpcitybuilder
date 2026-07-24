@@ -33,7 +33,7 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 15px;
-      max-width: 1200px;
+      max-width: 1300px;
       margin: 0 auto;
     }
 
@@ -41,7 +41,7 @@
       background: var(--card-bg);
       padding: 20px;
       border-radius: 12px;
-      width: 280px;
+      width: 290px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
@@ -115,13 +115,23 @@
       padding: 3px 0;
     }
 
+    .perk-badge {
+      font-size: 0.75rem;
+      background: #45475a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--teal);
+      margin-top: 2px;
+      display: inline-block;
+    }
+
     hr { border: 0; height: 1px; background: #45475a; margin: 12px 0; }
   </style>
 </head>
 <body>
 
   <h1>🌆 Discord XP City Builder</h1>
-  <p class="city-title">Current City: <span id="city-name-display">New Haven</span></p>
+  <p class="city-title">Current City: <span id="city-name-display">New Haven</span> [<span id="tier-name-display" style="color: var(--accent);">Hamlet</span>]</p>
   
   <div class="container">
     <!-- Economy -->
@@ -144,7 +154,7 @@
         <h2>🏙️ City Stats</h2>
         <p>Population: <b id="pop-display">0</b></p>
         <p>XP-to-Money Ratio: <b id="ratio-display">1.0x</b></p>
-        <p>Building Discount: <b id="discount-display">0%</b></p>
+        <p>City Tier: <b id="tier-level-display">Tier 0</b></p>
         <hr>
         <h3>🏛️ Daily Taxes</h3>
         <p>Daily Tax Yield: <b id="tax-display">$0</b></p>
@@ -154,33 +164,33 @@
     </div>
 
     <!-- Buildings -->
-    <div class="card" style="width: 300px;">
+    <div class="card" style="width: 320px;">
       <div>
         <h2>🏗️ Build</h2>
         
-        <p>🏠 <strong>House</strong> (Cost: $<span id="house-cost">10</span>)</p>
-        <p>+0.1x Ratio | Pop +4 | Owned: <span id="house-count">0</span></p>
+        <p>🏠 <strong>House</strong> (Cost: $<span id="house-cost">50</span>)</p>
+        <p>Ratio: +<span id="house-ratio-eff">0.1</span>x | Pop: +<span id="house-pop-eff">4</span> | Owned: <span id="house-count">0</span></p>
         <button id="buy-house" onclick="buyBuilding('house')">Build House</button>
         <hr>
 
-        <p>🏘️ <strong>Duplex</strong> (Cost: $<span id="duplex-cost">40</span>)</p>
-        <p>+0.2x Ratio | Pop +10 | Owned: <span id="duplex-count">0</span></p>
+        <p>🏘️ <strong>Duplex</strong> (Cost: $<span id="duplex-cost">300</span>)</p>
+        <p>Ratio: +<span id="duplex-ratio-eff">0.3</span>x | Pop: +<span id="duplex-pop-eff">10</span> | Owned: <span id="duplex-count">0</span></p>
         <button id="buy-duplex" onclick="buyBuilding('duplex')">Build Duplex</button>
         <hr>
 
-        <p>🏢 <strong>Apartment</strong> (Cost: $<span id="apt-cost">100</span>)</p>
-        <p>+0.5x Ratio | Pop +30 | Owned: <span id="apt-count">0</span></p>
+        <p>🏢 <strong>Apartment</strong> (Cost: $<span id="apt-cost">2500</span>)</p>
+        <p>Ratio: +<span id="apt-ratio-eff">1.0</span>x | Pop: +<span id="apt-pop-eff">30</span> | Owned: <span id="apt-count">0</span></p>
         <button id="buy-apt" onclick="buyBuilding('apt')">Build Apartment</button>
         <hr>
 
-        <p>🏨 <strong>Hotel</strong> (Cost: $<span id="hotel-cost">300</span>)</p>
-        <p>+1.5x Ratio | Pop +80 | Owned: <span id="hotel-count">0</span></p>
+        <p>🏨 <strong>Hotel</strong> (Cost: $<span id="hotel-cost">40000</span>)</p>
+        <p>Ratio: +<span id="hotel-ratio-eff">2.0</span>x | Pop: +<span id="hotel-pop-eff">100</span> | Owned: <span id="hotel-count">0</span></p>
         <button id="buy-hotel" onclick="buyBuilding('hotel')">Build Hotel</button>
       </div>
     </div>
 
     <!-- Map Grid -->
-    <div class="card" style="width: 300px;">
+    <div class="card" style="width: 290px;">
       <div>
         <h2>🗺️ City Map</h2>
         <div id="city-grid" class="city-grid">
@@ -189,7 +199,7 @@
       </div>
     </div>
 
-    <!-- Founding & History -->
+    <!-- Founding & Management -->
     <div class="card" style="width: 320px;">
       <div>
         <h2>🌌 Management</h2>
@@ -220,11 +230,20 @@
 
   <script>
     const baseBuildingStats = {
-      house: { count: 0, baseCost: 10, ratioBoost: 0.1, pop: 4, icon: '🏠' },
-      duplex: { count: 0, baseCost: 40, ratioBoost: 0.2, pop: 10, icon: '🏘️' },
-      apt: { count: 0, baseCost: 100, ratioBoost: 0.5, pop: 30, icon: '🏢' },
-      hotel: { count: 0, baseCost: 300, ratioBoost: 1.5, pop: 80, icon: '🏨' }
+      house: { count: 0, baseCost: 50, ratioBoost: 0.1, pop: 4, icon: '🏠', popPer10: 1, ratioPer25: 0.02 },
+      duplex: { count: 0, baseCost: 300, ratioBoost: 0.3, pop: 10, icon: '🏘️', popPer10: 2, ratioPer25: 0.05 },
+      apt: { count: 0, baseCost: 2500, ratioBoost: 1.0, pop: 30, icon: '🏢', popPer10: 10, ratioPer25: 0.10 },
+      hotel: { count: 0, baseCost: 40000, ratioBoost: 2.0, pop: 100, icon: '🏨', popPer10: 50, ratioPer25: 0.25 }
     };
+
+    const tiers = [
+      { level: 0, name: "Hamlet", minPop: 0, duplexes: 0, apartments: 0, hotels: 0 },
+      { level: 1, name: "Village", minPop: 200, duplexes: 5, apartments: 0, hotels: 0 },
+      { level: 2, name: "Residential", minPop: 1000, duplexes: 0, apartments: 2, hotels: 0 },
+      { level: 3, name: "Small Town", minPop: 5000, duplexes: 0, apartments: 0, hotels: 3 },
+      { level: 4, name: "Large Town", minPop: 25000, duplexes: 0, apartments: 0, hotels: 0 },
+      { level: 5, name: "City", minPop: 150000, duplexes: 0, apartments: 0, hotels: 0 }
+    ];
 
     const defaultState = {
       cityName: "New Haven",
@@ -236,30 +255,91 @@
       history: []
     };
 
-    let gameState = JSON.parse(localStorage.getItem('discord_xp_city_v3')) || defaultState;
+    let gameState = JSON.parse(localStorage.getItem('discord_xp_city_v4')) || defaultState;
 
     function saveGame() {
-      localStorage.setItem('discord_xp_city_v3', JSON.stringify(gameState));
+      localStorage.setItem('discord_xp_city_v4', JSON.stringify(gameState));
     }
 
-    // Heavy Nerf to Discount: Max 25% capped via logarithmic curve
-    function getDiscountMultiplier() {
-      const discountRatio = gameState.cxp / (gameState.cxp + 500);
-      const maxDiscount = 0.25;
-      return 1 - (discountRatio * maxDiscount);
+    function getCurrentTier() {
+      const pop = getTotalPopulation();
+      const b = gameState.buildings;
+      let activeTier = tiers[0];
+
+      for (let i = tiers.length - 1; i >= 0; i--) {
+        const t = tiers[i];
+        if (
+          pop >= t.minPop &&
+          b.duplex.count >= t.duplexes &&
+          b.apt.count >= t.apartments &&
+          b.hotel.count >= t.hotels
+        ) {
+          activeTier = t;
+          break;
+        }
+      }
+      return activeTier;
     }
 
-    // Flattened cost scaling: 1.08 exponent instead of 1.15
+    function getBuildingPop(type) {
+      const b = gameState.buildings[type];
+      let basePop = b.pop;
+      
+      // Tier 2 perk: Apartment base pop +5
+      if (type === 'apt' && getCurrentTier().level >= 2) {
+        basePop += 5;
+      }
+
+      // Every 10 milestone
+      const milestones10 = Math.floor(b.count / 10);
+      return basePop + (milestones10 * b.popPer10);
+    }
+
+    function getBuildingRatio(type) {
+      const b = gameState.buildings[type];
+      let baseRatio = b.ratioBoost;
+
+      // Tier 3 perk: Hotel base ratio +0.05
+      if (type === 'hotel' && getCurrentTier().level >= 3) {
+        baseRatio += 0.05;
+      }
+
+      // Every 25 milestone
+      const milestones25 = Math.floor(b.count / 25);
+      return parseFloat((baseRatio + (milestones25 * b.ratioPer25)).toFixed(3));
+    }
+
     function getBuildingCost(type) {
       const b = gameState.buildings[type];
-      const scaledCost = b.baseCost * Math.pow(1.08, b.count);
-      return Math.ceil(scaledCost * getDiscountMultiplier());
+      const tier = getCurrentTier().level;
+
+      // Base compound rate: 1.08 (8%)
+      let compoundRate = 1.08;
+
+      // Every 50 milestone deduction (-1% relative per 50)
+      const milestones50 = Math.floor(b.count / 50);
+      for (let i = 0; i < milestones50; i++) {
+        compoundRate *= 0.99;
+      }
+
+      // Tier 5 perk: Global compound rate deduction (-1% relative)
+      if (tier >= 5) {
+        compoundRate *= 0.99;
+      }
+
+      let cost = b.baseCost * Math.pow(compoundRate, b.count);
+
+      // Direct Price Discounts from Tiers
+      if (type === 'house' && tier >= 1) cost *= 0.95; // Tier 1: House price -5%
+      if (type === 'duplex' && tier >= 4) cost *= 0.97; // Tier 4: Duplex price -3%
+
+      return Math.ceil(cost);
     }
 
     function getTotalRatio() {
       let ratio = 1.0;
       for (let key in gameState.buildings) {
-        ratio += gameState.buildings[key].count * gameState.buildings[key].ratioBoost;
+        ratio += gameState.buildings[key].count * getBuildingRatio(key);
       }
       return parseFloat(ratio.toFixed(2));
     }
@@ -267,12 +347,11 @@
     function getTotalPopulation() {
       let pop = 0;
       for (let key in gameState.buildings) {
-        pop += gameState.buildings[key].count * gameState.buildings[key].pop;
+        pop += gameState.buildings[key].count * getBuildingPop(key);
       }
       return pop;
     }
 
-    // Heavily nerfed tax yield formula
     function calculateTaxes() {
       return Math.floor(getTotalPopulation() * getTotalRatio() * 0.25);
     }
@@ -360,32 +439,34 @@
 
     function resetAll() {
       if (confirm("Reset ALL progress, including City Experience and history?")) {
-        localStorage.removeItem('discord_xp_city_v3');
+        localStorage.removeItem('discord_xp_city_v4');
         gameState = JSON.parse(JSON.stringify(defaultState));
         updateUI();
       }
     }
 
     function updateUI() {
+      const currentTier = getCurrentTier();
+      
       document.getElementById('city-name-display').innerText = gameState.cityName;
+      document.getElementById('tier-name-display').innerText = currentTier.name;
+      document.getElementById('tier-level-display').innerText = `Tier ${currentTier.level} (${currentTier.name})`;
+
       document.getElementById('money-display').innerText = '$' + gameState.money.toLocaleString();
       document.getElementById('total-xp-display').innerText = gameState.lastTotalXP.toLocaleString();
       
-      const pop = getTotalPopulation();
-      const ratio = getTotalRatio();
-      const discountPercent = ((1 - getDiscountMultiplier()) * 100).toFixed(1);
-
-      document.getElementById('pop-display').innerText = pop.toLocaleString();
-      document.getElementById('ratio-display').innerText = ratio + 'x';
-      document.getElementById('discount-display').innerText = discountPercent + '%';
+      document.getElementById('pop-display').innerText = getTotalPopulation().toLocaleString();
+      document.getElementById('ratio-display').innerText = getTotalRatio() + 'x';
       document.getElementById('cxp-display').innerText = gameState.cxp;
 
-      // Building Controls Loop
+      // Update Buildings UI
       const bKeys = ['house', 'duplex', 'apt', 'hotel'];
       bKeys.forEach(key => {
         const cost = getBuildingCost(key);
         document.getElementById(`${key}-cost`).innerText = cost.toLocaleString();
         document.getElementById(`${key}-count`).innerText = gameState.buildings[key].count;
+        document.getElementById(`${key}-pop-eff`).innerText = getBuildingPop(key);
+        document.getElementById(`${key}-ratio-eff`).innerText = getBuildingRatio(key);
         document.getElementById(`buy-${key}`).disabled = gameState.money < cost;
       });
 
@@ -445,7 +526,6 @@
       }
     }
 
-    // Refresh UI every 30 seconds to update tax timer live
     setInterval(updateUI, 30000);
     updateUI();
   </script>
