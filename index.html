@@ -143,7 +143,9 @@
       <div>
         <h2>🏙️ City Stats</h2>
         <p>Population: <b id="pop-display">0</b></p>
-        <p>XP-to-Money Ratio: <b id="ratio-display">1.0x</b></p>
+        <p>Base XP Ratio: <b id="ratio-display">1.0x</b></p>
+        <p>CXP Boost: <b id="cxp-mult-display" style="color: var(--accent);">+0.00%</b></p>
+        <p>Effective Ratio: <b id="effective-ratio-display" style="color: var(--green);">1.00x</b></p>
         <p>City Tier: <b id="tier-level-display">Tier 0</b></p>
         <hr>
         <h3>🏛️ Daily Taxes</h3>
@@ -331,12 +333,21 @@
       return Math.ceil(cost);
     }
 
-    function getTotalRatio() {
+    function getBaseRatio() {
       let ratio = 1.0;
       for (let key in gameState.buildings) {
         ratio += gameState.buildings[key].count * getBuildingRatio(key);
       }
       return parseFloat(ratio.toFixed(2));
+    }
+
+    function getCXPBonusMultiplier() {
+      // 0.01% per CXP point = 0.0001 multiplier boost
+      return 1 + (gameState.cxp * 0.0001);
+    }
+
+    function getTotalRatio() {
+      return parseFloat((getBaseRatio() * getCXPBonusMultiplier()).toFixed(4));
     }
 
     function getTotalPopulation() {
@@ -451,8 +462,13 @@
       document.getElementById('total-xp-display').innerText = gameState.lastTotalXP.toLocaleString();
       
       document.getElementById('pop-display').innerText = getTotalPopulation().toLocaleString();
-      document.getElementById('ratio-display').innerText = getTotalRatio() + 'x';
-      document.getElementById('cxp-display').innerText = gameState.cxp;
+      document.getElementById('ratio-display').innerText = getBaseRatio() + 'x';
+      
+      // CXP UI additions
+      const cxpPercent = (gameState.cxp * 0.01).toFixed(2);
+      document.getElementById('cxp-mult-display').innerText = '+' + cxpPercent + '%';
+      document.getElementById('effective-ratio-display').innerText = getTotalRatio() + 'x';
+      document.getElementById('cxp-display').innerText = gameState.cxp.toLocaleString();
 
       const bKeys = ['house', 'duplex', 'apt', 'hotel'];
       bKeys.forEach(key => {
