@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Discord XP City Builder</title>
+  <style>
+    body { font-family: sans-serif; background: #1e1e2e; color: #cdd6f4; text-align: center; margin: 0; padding: 20px; }
+    h1 { color: #89b4fa; }
+    .card { background: #313244; padding: 20px; border-radius: 10px; display: inline-block; margin: 10px; width: 280px; vertical-align: top; }
+    button { background: #a6e3a1; color: #11111b; border: none; padding: 10px 15px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    button:hover { background: #94e2d5; }
+    button:disabled { background: #585b70; cursor: not-allowed; }
+    input { padding: 8px; border-radius: 5px; border: none; width: 120px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <h1>🌆 Discord XP City Builder</h1>
+  
+  <!-- Manual XP Input -->
+  <div class="card">
+    <h2>📥 Add Discord XP</h2>
+    <p>XP Balance: <span id="xp-display">0</span></p>
+    <input type="number" id="xp-input" placeholder="Amount" min="1">
+    <button onclick="addXP()">Add XP</button>
+  </div>
+
+  <!-- City Stats -->
+  <div class="card">
+    <h2>🏙️ City Stats</h2>
+    <p>Population: <span id="pop-display">0</span></p>
+    <p>XP per Second: <span id="xps-display">0</span></p>
+  </div>
+
+  <!-- Buildings -->
+  <div class="card">
+    <h2>🏗️ Build</h2>
+    
+    <p>🏠 <strong>House</strong> (Cost: <span id="house-cost">10</span> XP)</p>
+    <p>+1 XP/sec | Owned: <span id="house-count">0</span></p>
+    <button id="buy-house" onclick="buyBuilding('house')">Build House</button>
+    <hr>
+    
+    <p>🏢 <strong>Apartment</strong> (Cost: <span id="apt-cost">100</span> XP)</p>
+    <p>+12 XP/sec | Owned: <span id="apt-count">0</span></p>
+    <button id="buy-apt" onclick="buyBuilding('apt')">Build Apartment</button>
+  </div>
+
+  <script>
+    let gameState = {
+      xp: 0,
+      buildings: {
+        house: { count: 0, cost: 10, xps: 1, pop: 4 },
+        apt: { count: 0, cost: 100, xps: 12, pop: 30 }
+      }
+    };
+
+    function addXP() {
+      const input = document.getElementById('xp-input');
+      const val = parseInt(input.value);
+      if (val && val > 0) {
+        gameState.xp += val;
+        input.value = '';
+        updateUI();
+      }
+    }
+
+    function buyBuilding(type) {
+      const b = gameState.buildings[type];
+      if (gameState.xp >= b.cost) {
+        gameState.xp -= b.cost;
+        b.count++;
+        b.cost = Math.floor(b.cost * 1.15); // Increase cost per purchase
+        updateUI();
+      }
+    }
+
+    function gameLoop() {
+      let passiveXP = 0;
+      for (let key in gameState.buildings) {
+        passiveXP += gameState.buildings[key].count * gameState.buildings[key].xps;
+      }
+      gameState.xp += passiveXP;
+      updateUI();
+    }
+
+    function updateUI() {
+      let totalXPS = 0;
+      let totalPop = 0;
+      
+      for (let key in gameState.buildings) {
+        const b = gameState.buildings[key];
+        totalXPS += b.count * b.xps;
+        totalPop += b.count * b.pop;
+      }
+
+      document.getElementById('xp-display').innerText = Math.floor(gameState.xp);
+      document.getElementById('xps-display').innerText = totalXPS;
+      document.getElementById('pop-display').innerText = totalPop;
+
+      // Update House
+      document.getElementById('house-cost').innerText = gameState.buildings.house.cost;
+      document.getElementById('house-count').innerText = gameState.buildings.house.count;
+      document.getElementById('buy-house').disabled = gameState.xp < gameState.buildings.house.cost;
+
+      // Update Apartment
+      document.getElementById('apt-cost').innerText = gameState.buildings.apt.cost;
+      document.getElementById('apt-count').innerText = gameState.buildings.apt.count;
+      document.getElementById('buy-apt').disabled = gameState.xp < gameState.buildings.apt.cost;
+    }
+
+    // Run game loop every 1 second
+    setInterval(gameLoop, 1000);
+    updateUI();
+  </script>
+</body>
+</html>
